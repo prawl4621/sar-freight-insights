@@ -91,3 +91,26 @@ function showJobs(a){
  $('#queue').innerHTML=rows.length?table(['Job','Reasons','Branch','Salesperson','Revenue','GP','Unpaid days','Booked','Invoice','Paid','Status'],rows.map(x=>[x.job,x.tags.join(' · '),x.branch,x.owner,cash(x.r),cash(x.g),x.age??'—',x.booking,x.invoice||'—',x.payment||'—',x.status])):'No matching exceptions.'
  $('input').oninput=e=>{query=e.target.value;showJobs(a)}
 }
+function quality(){
+ const explanations={
+ 'Exact duplicate':'Keep the first identical row per job. Conflicting duplicates stop the build. Require unique job IDs at entry.',
+ 'Zero cancellation':'Remove from job counts. No financial impact.',
+ 'Cancellation with value':'Remove both figures from active business. Ask finance to confirm reversals or cancellation fees.',
+ 'Foreign amounts':'Convert both amounts to paise at ₹83/USD and ₹22.60/AED. These inferred rates closely restore ₹10 increments seen in INR jobs. Request the approved FX ledger.',
+ 'Zone mismatch':'Move Pune to West based on its dominant mapping. Branches should select zones from a master list.',
+ 'Owner variants':'Normalize spacing and case. Merge Priya N and Rahul S with their unique Mumbai matches provisionally. Confirm employee IDs.',
+ 'Reversed booking date':'Swap day and month when outside Sep–Nov or when only the swapped date fits both the period and invoice chronology. Require ISO dates.',
+ 'Ambiguous booking date':'Both readings fit. Retain dominant day-first convention. Confirm with branches before relying on monthly splits.',
+ 'Early invoice':'Invoice precedes booking after date checks. Keep recorded dates and amounts pending branch confirmation of advance billing.',
+ 'Missing invoice':'Keep delivered job in booked value. Ask billing to supply invoice details. No assumed ageing.',
+ 'Over 60 days':'Keep open balances. Collections should verify receipts and chase unpaid invoices older than 60 days at cutoff.',
+ 'Negative GP':'Keep losses. Ask pricing to verify costs and discounts.',
+ 'Large amount':'Above ₹10 lakh on either side. Keep and check source vouchers for entry errors.',
+ 'Extreme ratio':'One amount exceeds five times the other. Keep until finance confirms decimal placement.',
+ 'Early payment':'Exclude negative intervals from collection days and request corrections.'}
+ const rows=Object.entries(bridge).map(([k,[n,r,g]])=>[k,fmt(n),cash(r),cash(g)])
+ const [n,r,g]=bridge['Source at common FX'], [m,s,h]=bridge['Active jobs']
+ return `<section><h2>Financial reconciliation</h2><p>Full dataset · Both sides at the same estimated FX rates. Active jobs include uninvoiced bookings.</p>${table(['Stage','Rows','Revenue','Gross profit'],rows.concat([['Removed',n-m,cash(r-s),cash(g-h)]]))}</section>
+ <section><h2>Audit log</h2><p>Expand to inspect source rows. Counts overlap and follow deduplication except for repeats themselves. Only cancellations and repeats reduce headline totals.</p>
+ ${Object.entries(issues).map(([k,v])=>`<details><summary>${k} · ${v.length}</summary><p>${explanations[k]}</p>${v.map(x=>'<div>'+escapeHTML(x)+'</div>').join('')}</details>`).join('')}</section>`
+}
