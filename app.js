@@ -186,7 +186,7 @@ function render() {
   );
   if (!page) rank = "r";
   $("main").innerHTML =
-    `<header><div><h1>${["Freight overview", "Regional performance", "Sales performance", "Job exceptions", "Data quality", "Enquiry tracker"][page]}</h1><p>${page === 5 ? "Saved in this browser · Follow-ups use local time" : "Sep – Nov 2026 bookings · INR at estimated rates"}</p></div>${page === 5 ? '<button class="primary" onclick="edit()">＋ Add enquiry</button>' : '<span class="pill">Snapshot · 15 Dec 2026</span>'}</header>` +
+    `<header><div><h1>${["Freight overview", "Regional performance", "Sales performance", "Job exceptions", "Data quality", "Enquiry tracker"][page]}</h1><p>${page === 5 ? blocked ? "Storage unavailable" : "Saved in this browser · Follow-ups use local time" : "Sep – Nov 2026 bookings · INR at estimated rates"}</p></div>${page === 5 ? blocked ? "" : '<button class="primary" onclick="edit()">＋ Add enquiry</button>' : '<span class="pill">Snapshot · 15 Dec 2026</span>'}</header>` +
     (page === 5
       ? crm()
       : page === 4
@@ -314,8 +314,14 @@ function escapeHTML(x) {
 }
 const stages = ["New", "Quoted", "Won", "Lost"];
 const storageKey = "sar.enquiries.v1";
-let leads = JSON.parse(localStorage.getItem(storageKey) || "[]"),
-  scope = "All";
+let leads = [], scope = "All", blocked = false;
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+  if (!Array.isArray(saved)) throw Error("Invalid enquiry data");
+  leads = saved;
+} catch {
+  blocked = true;
+}
 function today() {
   const d = new Date();
   return [
@@ -346,6 +352,7 @@ function save(next) {
   return true;
 }
 function crm() {
+  if (blocked) return "<section>Browser storage unavailable or unreadable. Enquiries are disabled to protect existing records.</section>";
   const rows = leads
     .filter((x) => scope === "All" || due(x) === scope)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -381,6 +388,7 @@ function crm() {
  }</section>`;
 }
 function edit(i = -1) {
+  if (blocked) return;
   const x = leads[i] || { stage: "New", date: today() };
   const dialog = $("dialog");
   dialog.innerHTML = `<div class="row"><h2>${i < 0 ? "New" : "Edit"} enquiry</h2><button onclick="this.closest('dialog').close()">Cancel</button></div><form>
