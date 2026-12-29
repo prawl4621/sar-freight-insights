@@ -13,3 +13,5 @@ OpenAI Codex generated the pipeline, app, checks and documentation. Claude was n
 - The first implementation read localStorage unconditionally at startup. Code review showed that denied storage or malformed JSON would prevent even the dashboard from rendering. The loader now catches those errors and disables enquiry editing to avoid overwriting unreadable data.
 
 The initial proposal suggested Next.js and Pandas. For this small fixed snapshot Codex chose static JavaScript and standard-library Python to simplify deployment. Inferred exchange rates and ambiguous dates still require business confirmation.
+
+5. Add Ask SAR, a UI redesign and automated executive insights. Codex implemented local intent matching with computed answers. The browser test found that a closed question dialog retained result rows in the DOM, inflating automated table counts on other pages. Clearing the dialog on close isolates its results.

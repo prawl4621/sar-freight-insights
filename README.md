@@ -44,3 +44,11 @@ Enquiries live in localStorage for the current browser and origin. Use sample co
 For production use Supabase Auth and PostgreSQL. Require sign-in, default owner_id to auth.uid(), and enforce row-level security for authenticated users with owner_id = auth.uid() for reads, updates and deletes, plus the same WITH CHECK for inserts and updates. Keep privileged credentials server-side. Test isolation with two users. Move shipment access behind authentication too.
 
 With another week I would reconcile FX and outliers with finance, request employee and branch master IDs, add signed-off import previews and recurring validation, and ship authenticated multi-device enquiries with change history.
+
+## Ask SAR and executive briefing
+
+Open Ask SAR from the top bar. It uses a local, rule-based English query parser and the same integer-paise data as the dashboard. No hosted LLM or API key is involved. Try “Which branch has the highest margin?”, “Unpaid invoices above ₹2 lakh in West” or “Why did revenue change in November?”. Expand matching jobs for evidence or inspect the branch contribution table for monthly revenue changes.
+
+Each question starts from the six dashboard filters. The exception search, exception category and CRM records are separate. Clear the month filter for trends. The parser supports a limited vocabulary and can miss unsupported qualifiers. Check the displayed scope, especially for complex questions. It cannot determine business causes or forecast results. Run `node check-answers.cjs` for regression checks.
+
+The overview briefing recalculates exposure, billing gaps, losses and the revenue leader on each filter change. Select a risk to inspect the underlying jobs. The September–November comparison appears only when both months have revenue.
