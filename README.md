@@ -52,3 +52,9 @@ Open Ask SAR from the top bar. It uses a local, rule-based English query parser 
 Each question starts from the six dashboard filters. The exception search, exception category and CRM records are separate. Clear the month filter for trends. The parser supports a limited vocabulary and can miss unsupported qualifiers. Check the displayed scope, especially for complex questions. It cannot determine business causes or forecast results. Run `node check-answers.cjs` for regression checks.
 
 The overview briefing recalculates exposure, billing gaps, losses and the revenue leader on each filter change. Select a risk to inspect the underlying jobs. The September–November comparison appears only when both months have revenue.
+
+## Repeat the browser review
+
+Run `npm install --no-save --package-lock=false playwright`, then `npx playwright install chromium` and `node browser-test.cjs`. To exercise Pages, run `node browser-test.cjs https://prawl4621.github.io/sar-freight-insights/`. Playwright launches a disposable profile. The tests add synthetic enquiries in that profile only. They verify KPI scopes, rankings, drill-downs, audit evidence, exception CSV content, Ask SAR examples, CRM lifecycle, mobile widths and the direct link.
+
+Click a zone, branch or salesperson name in a ranking to narrow the dashboard. Use Reset to restore the full dataset. Export CSV downloads only exceptions shown after filters, category and search. The export uses full INR figures.

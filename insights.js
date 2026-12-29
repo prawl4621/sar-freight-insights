@@ -88,6 +88,26 @@ function answer(input) {
       labels.push(found.join(" or "));
     }
   }
+  // Do not let an unknown location silently expand to all jobs.
+  const entities = Object.keys(fields)
+    .flatMap((k) => unique(jobs, k))
+    .map((v) => v.toLowerCase());
+  for (const [, word] of q.matchAll(/\b(?:in|from|for|at)\s+([a-z]+)/g)) {
+    if (
+      !entities.some((v) => v === word || v.startsWith(word + " ")) &&
+      !/^(the|a|an|all|each|every|this|last|over|more|less|above|under|air|sea|sales|paid|unpaid|negative|cancelled|delivered|jobs|shipments|invoices|exports|imports|transit|inr|rupees|top|revenue|gross|profit|margin|gp)$/.test(
+        word,
+      )
+    )
+      return unsupported;
+  }
+  if (/\b(last|next|yesterday|today|weekly|quarterly|yoy)\b/.test(q))
+    return unsupported;
+  if (
+    trend &&
+    /unpaid|negative|delivered|outstanding|overdue|paid|loss/.test(q)
+  )
+    return unsupported;
   if (trend) {
     if (!/revenue|sales\b/.test(q) || filters.month || requested.length > 2)
       return "For revenue changes, clear the month filter and ask about October or November revenue.";
@@ -117,7 +137,14 @@ function answer(input) {
     labels.push(label);
     a = a.filter(test);
   };
+  if (/\bdelivered\b/.test(q))
+    restrict("Delivered", (x) => x.status === "Delivered");
+  if (/\bin transit\b/.test(q))
+    restrict("In transit", (x) => x.status === "In transit");
+  if (/\bcancelled\b/.test(q))
+    return "Cancelled jobs are excluded from the active dataset. See Data quality for the cancellation audit.";
   const age = q.match(/(?:over|above|older than|more than|>)\s*(\d+)\s*days/);
+  if (!age && /\d+\s*days/.test(q)) return unsupported;
   if (age || /overdue|aged/.test(q)) {
     const d = age ? Number(age[1]) : 60;
     restrict("Unpaid > " + d + " days", (x) => x.age !== null && x.age > d);
@@ -128,6 +155,13 @@ function answer(input) {
       x.tags.includes("Missing invoice"),
     );
   else if (/\bpaid\b/.test(q)) restrict("Paid", (x) => x.days !== null);
+  if (
+    /\binvoices?\b/.test(q) &&
+    !/missing|without|no invoice|unbilled|unpaid|paid|outstanding|overdue|aged/.test(
+      q,
+    )
+  )
+    restrict("Invoiced", (x) => Boolean(x.invoice));
   if (/loss|negative|unprofitable/.test(q))
     restrict("Negative GP", (x) => x.g < 0);
   const amount = q
@@ -144,6 +178,7 @@ function answer(input) {
           amount[3]
         ] || 1),
     );
+    if (!Number.isFinite(value)) return unsupported;
     const high = /above|over|more|>/.test(amount[1]);
     restrict("Revenue " + (high ? "> " : "< ") + cash(value), (x) =>
       high ? x.r > value : x.r < value,

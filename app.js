@@ -60,6 +60,13 @@ function go(i) {
 function filterBy(k, v) {
   filters[k] = v;
   if (k === "zone") filters.branch = "";
+  if (
+    k === "branch" &&
+    v &&
+    filters.zone &&
+    !jobs.some((x) => x.zone === filters.zone && x.branch === v)
+  )
+    filters.zone = "";
   render();
 }
 function filterBar() {
@@ -136,7 +143,7 @@ function ranking(a, k, limit) {
     group(a, k)
       .slice(0, limit)
       .map((x, i) => [
-        `<small>${i + 1} &nbsp;</small> ${x.name}`,
+        `<small>${i + 1} &nbsp;</small> <button class="link" onclick="filterBy('${k}',this.textContent)">${x.name}</button>`,
         x.n,
         cash(x.r),
         `<span class="${x.g < 0 ? "bad" : ""}">${cash(x.g)}</span>`,
@@ -163,7 +170,7 @@ function chart(a) {
        [s.r, s.g]
          .map((v, j) => {
            const x = mid + (j ? 36 : -36);
-           return `<rect rx="4" x="${x - 24}" y="${Math.min(y(0), y(v))}" width="48" height="${Math.abs(y(v) - y(0))}" fill="${colors[j]}"><title>${cash(v)}</title></rect><text text-anchor="middle" font-size="12" x="${x}" y="${Math.min(y(v), y(0)) - 7}">${short(v)}</text>`;
+           return `<rect rx="4" x="${x - 24}" y="${Math.min(y(0), y(v))}" width="48" height="${Math.abs(y(v) - y(0))}" fill="${colors[j]}"><title>${cash(v)}</title></rect><text text-anchor="middle" fill="${v < 0 && y(v) - y(0) > 16 ? "#fff" : "#10343f"}" font-size="12" x="${x}" y="${Math.min(y(v), y(0)) - 7}">${short(v)}</text>`;
          })
          .join("") +
        `<text text-anchor="middle" x="${mid}" y="209" fill="#586984" font-size="13">${s.month} 2026</text>`
@@ -212,7 +219,7 @@ function render() {
 }
 function exceptions(a) {
   const tags = [...new Set(jobs.flatMap((x) => x.tags))];
-  return `<section><h2>Review queue</h2><p>Unpaid invoices age from issue date. A job can appear under several reasons.</p><div class="actions">${["", ...tags].map((t) => `<button class="${tag === t ? "active" : ""}" onclick="tag='${t}';render()">${t || "All"} · ${a.filter((x) => (t ? x.tags.includes(t) : x.tags.length)).length}</button>`).join("")}</div><input type="search" aria-label="Search jobs" placeholder="Search job, branch or salesperson" value="${escapeHTML(query)}"><div id="queue"></div></section>`;
+  return `<section><div class="row"><h2>Review queue</h2><button id="download">Export CSV</button></div><p>Unpaid invoices age from issue date. A job can appear under several reasons.</p><div class="actions">${["", ...tags].map((t) => `<button class="${tag === t ? "active" : ""}" onclick="tag='${t}';render()">${t || "All"} · ${a.filter((x) => (t ? x.tags.includes(t) : x.tags.length)).length}</button>`).join("")}</div><input type="search" aria-label="Search jobs" placeholder="Search job, branch or salesperson" value="${escapeHTML(query)}"><div id="queue"></div></section>`;
 }
 function showJobs(a) {
   const rows = a
@@ -255,7 +262,56 @@ function showJobs(a) {
         ]),
       )
     : "No matching exceptions.";
-  $("input").oninput = (e) => {
+  $("#download").disabled = !rows.length;
+  $("#download").onclick = () => {
+    const data = [
+      [
+        "Job",
+        "Reasons",
+        "Branch",
+        "Zone",
+        "Salesperson",
+        "Mode",
+        "Direction",
+        "Revenue INR",
+        "GP INR",
+        "Unpaid days",
+        "Booking ISO",
+        "Invoice DD/MM/YYYY",
+        "Payment DD/MM/YYYY",
+        "Status",
+      ],
+      ...rows.map((x) => [
+        x.job,
+        x.tags.join(" | "),
+        x.branch,
+        x.zone,
+        x.owner,
+        x.mode,
+        x.direction,
+        (x.r / 100).toFixed(2),
+        (x.g / 100).toFixed(2),
+        x.age ?? "",
+        x.booking,
+        x.invoice,
+        x.payment,
+        x.status,
+      ]),
+    ];
+    const csv = data
+      .map((row) =>
+        row.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(","),
+      )
+      .join("\r\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    link.download = "sar-exceptions.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  };
+  $("main input").oninput = (e) => {
     query = e.target.value;
     showJobs(a);
   };
@@ -322,7 +378,25 @@ let leads = [],
   blocked = false;
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-  if (!Array.isArray(saved)) throw Error("Invalid enquiry data");
+  if (
+    !Array.isArray(saved) ||
+    saved.some(
+      (x) =>
+        !x ||
+        !stages.includes(x.stage) ||
+        !["Sea", "Air"].includes(x.mode) ||
+        ![
+          "customer",
+          "contact",
+          "origin",
+          "destination",
+          "volume",
+          "date",
+        ].every((k) => typeof x[k] === "string" && x[k].trim()) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(x.date),
+    )
+  )
+    throw Error("Invalid enquiry data");
   leads = saved;
 } catch {
   blocked = true;
@@ -397,6 +471,7 @@ function edit(i = -1) {
   if (blocked) return;
   const x = leads[i] || { stage: "New", date: today() };
   const dialog = $("dialog");
+  dialog.classList.remove("assistant");
   dialog.innerHTML = `<div class="row"><h2>${i < 0 ? "New" : "Edit"} enquiry</h2><button onclick="this.closest('dialog').close()">Cancel</button></div><form>
  ${Object.entries({
    customer: "Customer",
