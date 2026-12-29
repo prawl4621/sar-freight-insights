@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   /><title>SAR Insights · Freight operations</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
   <aside>
     <strong
       ><svg viewBox="0 0 38 32" width="36" fill="#5fe1bd">
@@ -19,7 +19,10 @@
   </aside>
   <main></main>
   <dialog></dialog>
-  <script src="data.js"></script>
-  <script src="insights.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=2"></script>
+  <script src="insights.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+  <script>
+    if (location.hash === "#ask-sar") ask();
+  </script>
 </html>
