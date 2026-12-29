@@ -1,0 +1,93 @@
+const {jobs,issues,bridge}=snapshot
+const pages=['Overview','Regions','Sales team','Exceptions','Data quality','Enquiries']
+const icons=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 21V10h4v11zm7 0V3h4v18zm7 0V7h4v14z','M3 21v-3a6 6 0 0112 0v3M13 7a4 4 0 11-8 0 4 4 0 118 0M17 4q6 4 0 7M17 14q5 1 4 7','M12 3 2 21h20z M12 10v5m0 2v1','M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6','M3 4h18v14H9l-6 4zM7 9h10M7 13h6']
+const $=s=>document.querySelector(s)
+const fmt=n=>n.toLocaleString('en-IN')
+const cash=n=>'₹'+(n/100).toLocaleString('en-IN',{maximumFractionDigits:2})
+const short=n=>Math.abs(n)>=1e9?'₹'+(n/1e9).toFixed(2)+' Cr':Math.abs(n)>=1e7?'₹'+(n/1e7).toFixed(2)+' L':cash(n)
+const unique=(a,k)=>[...new Set(a.map(x=>x[k]))].sort()
+const months=['Sep','Oct','Nov']
+const options=(arr,val)=>arr.map(x=>`<option ${val===x?'selected':''}>${x}</option>`).join('')
+const fields={month:'Month',zone:'Zone',branch:'Branch',owner:'Salesperson',mode:'Mode',direction:'Direction'}
+let page=0, filters={}, rank='r', tag='', query=''
+function go(i){
+ page=i
+ $('nav').innerHTML=pages.map((p,j)=>`<button class="${i===j?'active':''}" onclick="go(${j})"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${icons[j]}"/></svg>${p}</button>`).join('')
+ render()
+ window.scrollTo(0,0)
+}
+function filterBy(k,v){
+ filters[k]=v
+ if(k==='zone') filters.branch=''
+ render()
+}
+function filterBar(){
+ return '<section class="filters">'+Object.entries(fields).map(([k,label])=>{
+ const source=k==='branch'&&filters.zone?jobs.filter(x=>x.zone===filters.zone):jobs
+ return `<label>${label}<select onchange="filterBy('${k}',this.value)"><option value="">All</option>${options(k==='month'?months:unique(source,k),filters[k])}</select></label>`
+ }).join('')+'<button class="link" onclick="filters={};tag=query=\'\';render()">Reset</button></section>'
+}
+function stats(a){
+ const paid=a.filter(x=>x.days!==null)
+ const sum=(rows,k)=>rows.reduce((s,x)=>s+x[k],0)
+ const r=sum(a,'r'),g=sum(a,'g')
+ return {r,g,n:a.length,p:paid.length,m:r?g/r*100:null,d:paid.length?sum(paid,'days')/paid.length:null}
+}
+const dec=(x,u='')=>x===null?'—':x.toFixed(1)+u
+function cards(a){
+ const {r,g,n,p,m,d}=stats(a)
+ return '<div class="grid">'+[['Revenue',short(r),cash(r)],['Gross profit',short(g),cash(g)],['GP margin',dec(m,'%'),'GP ÷ revenue'],['Active jobs',fmt(n),'Excl. cancellations'],['Avg. payment',dec(d,' d'),fmt(p)+' paid invoices']].map(([k,v,t])=>`<article><p>${k}</p><b>${v}</b><small>${t}</small></article>`).join('')+'</div>'
+}
+function table(cols,rows){
+ return '<div class="scroll"><table><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+}
+function group(a,k){
+ return unique(a,k).map(name=>({name,...stats(a.filter(x=>x[k]===name))})).sort((x,y)=>y[rank]-x[rank])
+}
+function ranking(a,k,limit){
+ return table([fields[k],'Jobs','Revenue','Gross profit','GP %','Avg. days'],group(a,k).slice(0,limit).map((x,i)=>[
+ `<small>${i+1} &nbsp;</small> ${x.name}`,x.n,cash(x.r),`<span class="${x.g<0?'bad':''}">${cash(x.g)}</span>`,dec(x.m,'%'),dec(x.d)]))
+}
+function chart(a){
+ const series=months.filter(m=>!filters.month||filters.month===m).map(m=>({m,...stats(a.filter(x=>x.month===m))}))
+ const max=Math.max(1,...series.map(x=>x.r)),min=Math.min(0,...series.map(x=>x.g))
+ const y=v=>185-155*(v-min)/(max-min)
+ const colors=['#346ce0','#12a58d']
+ return `<article><div class="row"><h2>Monthly performance</h2><small><i class="legend" style="background:#346ce0"></i>Revenue<i class="legend" style="background:#12a58d"></i>GP</small></div>
+ <svg class="chart" viewBox="0 0 510 220" role="img" aria-label="Revenue and gross profit by booking month">
+ ${[30,69,108,147,185,y(0)].map(h=>`<path d="M0 ${h}H510" stroke="#e5ecf5"/>`).join('')}
+ ${series.map((s,i)=>{
+ let mid=(i+.5)*510/series.length
+ return [s.r,s.g].map((v,j)=>{
+ const x=mid+(j?36:-36)
+ return `<rect rx="4" x="${x-24}" y="${Math.min(y(0),y(v))}" width="48" height="${Math.abs(y(v)-y(0))}" fill="${colors[j]}"><title>${cash(v)}</title></rect><text text-anchor="middle" font-size="12" x="${x}" y="${Math.min(y(v),y(0))-7}">${short(v)}</text>`
+ }).join('')+`<text text-anchor="middle" x="${mid}" y="209" fill="#586984" font-size="13">${s.m} 2026</text>`
+ }).join('')}</svg></article>`
+}
+function overview(a){
+ const zs=group(a,'zone').sort((x,y)=>y.r-x.r)
+ const alerts=a.filter(x=>x.tags.length)
+ return `<div class="split">${chart(a)}<article><div class="row"><h2>Revenue by zone</h2><button class="link" onclick="go(1)">Regions →</button></div>
+ ${zs.map(z=>`<div class="zone"><div class="row">${z.name}<span title="${cash(z.r)}">${short(z.r)}</span></div><div class="bar"><i style="width:${z.r/zs[0].r*100}%"></i></div></div>`).join('')}</article></div>
+ <section><div class="row"><h2>Needs attention <span class="pill warn">${alerts.length} jobs</span></h2><button class="link" onclick="tag=query='';go(3)">All exceptions →</button></div>
+ <div class="actions">${['Over 60 days','Negative GP','Missing invoice','Early invoice'].map(t=>`<button onclick="tag='${t}';query='';go(3)">${t} &nbsp; <span class="bad">${a.filter(x=>x.tags.includes(t)).length}</span></button>`).join('')}</div></section>
+ <section><div class="row"><h2>Top salespeople by revenue</h2><button class="link" onclick="go(2)">Sales team →</button></div>${ranking(a,'owner',5)}</section>`
+}
+function render(){
+ const a=jobs.filter(x=>Object.entries(filters).every(([k,v])=>!v||x[k]===v))
+ if(!page)rank='r'
+ $('main').innerHTML=`<header><div><h1>${['Freight overview','Regional performance','Sales performance','Job exceptions','Data quality','Enquiry tracker'][page]}</h1><p>${page===5?'Saved in this browser · Follow-ups use local time':'Sep – Nov 2026 bookings · INR at estimated rates'}</p></div>${page===5?'<button class="primary" onclick="edit()">＋ Add enquiry</button>':'<span class="pill">Snapshot · 15 Dec 2026</span>'}</header>`+
+ (page===5?crm():page===4?quality():filterBar()+(!a.length?'<section>No matching jobs. Try resetting the filters.</section>':
+ page===3?exceptions(a):cards(a)+(page===0?overview(a):
+ `<section><div class="row"><h2>${page===1?'Zones':'Salespeople'}</h2><label>Rank by<select onchange="rank=this.value;render()"><option value="r">Revenue</option><option value="g" ${rank==='g'?'selected':''}>Gross profit</option></select></label></div>${ranking(a,page===1?'zone':'owner')}</section>`+(page===1?'<section><h2>Branches</h2>'+ranking(a,'branch')+'</section>':''))))
+ if(page===3&&a.length)showJobs(a)
+}
+function exceptions(a){
+ const tags=[...new Set(jobs.flatMap(x=>x.tags))]
+ return `<section><h2>Review queue</h2><p>Unpaid invoices age from issue date. A job can appear under several reasons.</p><div class="actions">${['',...tags].map(t=>`<button class="${tag===t?'active':''}" onclick="tag='${t}';render()">${t||'All'} · ${a.filter(x=>t?x.tags.includes(t):x.tags.length).length}</button>`).join('')}</div><input type="search" aria-label="Search jobs" placeholder="Search job, branch or salesperson" value="${escapeHTML(query)}"><div id="queue"></div></section>`
+}
+function showJobs(a){
+ const rows=a.filter(x=>(tag?x.tags.includes(tag):x.tags.length)&&[x.job,x.branch,x.owner].join(' ').toLowerCase().includes(query.toLowerCase())).sort((x,y)=>y.age-x.age)
+ $('#queue').innerHTML=rows.length?table(['Job','Reasons','Branch','Salesperson','Revenue','GP','Unpaid days','Booked','Invoice','Paid','Status'],rows.map(x=>[x.job,x.tags.join(' · '),x.branch,x.owner,cash(x.r),cash(x.g),x.age??'—',x.booking,x.invoice||'—',x.payment||'—',x.status])):'No matching exceptions.'
+ $('input').oninput=e=>{query=e.target.value;showJobs(a)}
+}
