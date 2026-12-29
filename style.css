@@ -345,3 +345,239 @@ td select {
     min-height: 155px;
   }
 }
+
+/* Freight review workspace */
+body {
+  background: #f1f5f6;
+  color: #10343f;
+  font-family: "Avenir Next", "Segoe UI", Arial, sans-serif;
+}
+aside {
+  position: static;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #092f3b;
+  padding: 0 3.4%;
+  gap: 16px;
+}
+strong {
+  margin: 0;
+  white-space: nowrap;
+}
+footer {
+  display: none;
+}
+nav {
+  display: flex;
+  overflow: auto;
+  gap: 5px;
+}
+nav button {
+  width: auto;
+  border-radius: 0;
+  margin: 0;
+  padding: 23px 12px;
+  color: #d2e2e5;
+  border-bottom: 3px solid transparent;
+}
+nav .active,
+nav button:hover {
+  background: #123e4b;
+  border-color: #5ce2c4;
+}
+.ask {
+  white-space: nowrap;
+  background: #9cf1d8;
+  border: 0;
+  color: #053c40;
+  font-weight: 650;
+  padding: 10px 19px;
+}
+main {
+  margin: auto;
+  padding: 24px 3.4%;
+  max-width: 1570px;
+}
+h1 {
+  font-size: 31px;
+  letter-spacing: -1.3px;
+}
+h2 {
+  font-size: 18px;
+}
+section,
+article,
+.grid {
+  border-radius: 10px;
+  border-color: #dbe5e6;
+  box-shadow: none;
+}
+.grid {
+  background: white;
+  border: 1px solid #dbe5e6;
+  gap: 0;
+  overflow: hidden;
+}
+.grid article,
+.split article {
+  border-top: 0;
+}
+.grid article {
+  border: 0;
+  border-radius: 0;
+  border-right: 1px solid #e0e9eb;
+  padding: 17px 22px;
+}
+.grid b {
+  margin: 4px 0;
+  font-size: clamp(23px, 2vw, 32px);
+}
+.grid article:first-child {
+  background: #0a6568;
+  color: white;
+}
+.grid article:first-child :is(p, small) {
+  color: #d1f6ed;
+}
+.filters {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.filters label {
+  font-weight: 550;
+}
+.filters select {
+  font-weight: 400;
+}
+.link {
+  color: #036c70;
+}
+.brief {
+  background: #0c3845;
+  color: white;
+  padding: 18px 24px;
+}
+.brief small,
+.brief p {
+  color: #c0dadd;
+}
+.notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 14px 0;
+  gap: 18px;
+}
+.notes button {
+  border: 0;
+  color: white;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  border-left: 2px solid #ffac6b;
+  padding: 0 14px;
+}
+.notes button:hover {
+  background: #184958;
+}
+.notes span {
+  color: #ffbe8e;
+  font-weight: 600;
+  font-size: 13px;
+}
+.notes div {
+  margin-top: 4px;
+  font-size: 16px;
+}
+.bar i,
+.primary,
+.assistant form button {
+  background: #087878;
+  color: white;
+}
+.assistant {
+  width: min(790px, 96vw);
+  padding: 25px;
+  max-height: 90vh;
+}
+.assistant form {
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.assistant form button {
+  grid-column: auto;
+}
+.assistant input {
+  cursor: text;
+  font-size: 16px;
+}
+.assistant .actions button {
+  font-size: 13px;
+}
+#answer {
+  background: #eff7f6;
+  padding: 18px;
+  border-radius: 10px;
+  overflow: auto;
+}
+#answer p {
+  margin-bottom: 9px;
+}
+:focus-visible {
+  outline: 3px solid #ec924d;
+  outline-offset: 1px;
+}
+@media (max-width: 1200px) {
+  aside {
+    flex-wrap: wrap;
+    gap: 0;
+    padding-top: 12px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+  }
+  nav button {
+    padding: 12px;
+  }
+  .grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .grid article {
+    padding: 13px;
+  }
+}
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .notes {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .notes div {
+    font-size: 14px;
+  }
+  .brief {
+    padding: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .grid article:last-child {
+    grid-column: 1/-1;
+  }
+  .assistant {
+    padding: 14px;
+  }
+  .assistant form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  h1 {
+    font-size: 26px;
+  }
+}

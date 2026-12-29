@@ -152,8 +152,8 @@ function chart(a) {
   const max = Math.max(1, ...series.map((x) => x.r)),
     min = Math.min(0, ...series.map((x) => x.g));
   const y = (v) => 185 - (155 * (v - min)) / (max - min);
-  const colors = ["#346ce0", "#12a58d"];
-  return `<article><div class="row"><h2>Monthly performance</h2><small><i class="legend" style="background:#346ce0"></i>Revenue<i class="legend" style="background:#12a58d"></i>GP</small></div>
+  const colors = ["#087878", "#ed8846"];
+  return `<article><div class="row"><h2>Monthly performance</h2><small><i class="legend" style="background:#087878"></i>Revenue<i class="legend" style="background:#ed8846"></i>GP</small></div>
  <svg class="chart" viewBox="0 0 510 220" role="img" aria-label="Revenue and gross profit by booking month">
  ${[30, 69, 108, 147, 185, y(0)].map((h) => `<path d="M0 ${h}H510" stroke="#e5ecf5"/>`).join("")}
  ${series
@@ -174,11 +174,14 @@ function chart(a) {
 function overview(a) {
   const zs = group(a, "zone").sort((x, y) => y.r - x.r);
   const alerts = a.filter((x) => x.tags.length);
-  return `<div class="split">${chart(a)}<article><div class="row"><h2>Revenue by zone</h2><button class="link" onclick="go(1)">Regions →</button></div>
+  return (
+    briefing(a) +
+    `<div class="split">${chart(a)}<article><div class="row"><h2>Revenue by zone</h2><button class="link" onclick="go(1)">Regions →</button></div>
  ${zs.map((z) => `<div class="zone"><div class="row">${z.name}<span title="${cash(z.r)}">${short(z.r)}</span></div><div class="bar"><i style="width:${(z.r / zs[0].r) * 100}%"></i></div></div>`).join("")}</article></div>
  <section><div class="row"><h2>Needs attention <span class="pill warn">${alerts.length} jobs</span></h2><button class="link" onclick="tag=query='';go(3)">All exceptions →</button></div>
  <div class="actions">${["Over 60 days", "Negative GP", "Missing invoice", "Early invoice"].map((t) => `<button onclick="tag='${t}';query='';go(3)">${t} &nbsp; <span class="bad">${a.filter((x) => x.tags.includes(t)).length}</span></button>`).join("")}</div></section>
- <section><div class="row"><h2>Top salespeople by revenue</h2><button class="link" onclick="go(2)">Sales team →</button></div>${ranking(a, "owner", 5)}</section>`;
+ <section><div class="row"><h2>Top salespeople by revenue</h2><button class="link" onclick="go(2)">Sales team →</button></div>${ranking(a, "owner", 5)}</section>`
+  );
 }
 function render() {
   const a = jobs.filter((x) =>
@@ -186,7 +189,7 @@ function render() {
   );
   if (!page) rank = "r";
   $("main").innerHTML =
-    `<header><div><h1>${["Freight overview", "Regional performance", "Sales performance", "Job exceptions", "Data quality", "Enquiry tracker"][page]}</h1><p>${page === 5 ? blocked ? "Storage unavailable" : "Saved in this browser · Follow-ups use local time" : "Sep – Nov 2026 bookings · INR at estimated rates"}</p></div>${page === 5 ? blocked ? "" : '<button class="primary" onclick="edit()">＋ Add enquiry</button>' : '<span class="pill">Snapshot · 15 Dec 2026</span>'}</header>` +
+    `<header><div><h1>${["Freight overview", "Regional performance", "Sales performance", "Job exceptions", "Data quality", "Enquiry tracker"][page]}</h1><p>${page === 5 ? (blocked ? "Storage unavailable" : "Saved in this browser · Follow-ups use local time") : "Sep – Nov 2026 bookings · INR at estimated rates"}</p></div>${page === 5 ? (blocked ? "" : '<button class="primary" onclick="edit()">＋ Add enquiry</button>') : '<span class="pill">Snapshot · 15 Dec 2026</span>'}</header>` +
     (page === 5
       ? crm()
       : page === 4
@@ -314,7 +317,9 @@ function escapeHTML(x) {
 }
 const stages = ["New", "Quoted", "Won", "Lost"];
 const storageKey = "sar.enquiries.v1";
-let leads = [], scope = "All", blocked = false;
+let leads = [],
+  scope = "All",
+  blocked = false;
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
   if (!Array.isArray(saved)) throw Error("Invalid enquiry data");
@@ -352,7 +357,8 @@ function save(next) {
   return true;
 }
 function crm() {
-  if (blocked) return "<section>Browser storage unavailable or unreadable. Enquiries are disabled to protect existing records.</section>";
+  if (blocked)
+    return "<section>Browser storage unavailable or unreadable. Enquiries are disabled to protect existing records.</section>";
   const rows = leads
     .filter((x) => scope === "All" || due(x) === scope)
     .sort((a, b) => a.date.localeCompare(b.date));
