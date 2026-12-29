@@ -114,3 +114,50 @@ function quality(){
  <section><h2>Audit log</h2><p>Expand to inspect source rows. Counts overlap and follow deduplication except for repeats themselves. Only cancellations and repeats reduce headline totals.</p>
  ${Object.entries(issues).map(([k,v])=>`<details><summary>${k} · ${v.length}</summary><p>${explanations[k]}</p>${v.map(x=>'<div>'+escapeHTML(x)+'</div>').join('')}</details>`).join('')}</section>`
 }
+function escapeHTML(x){
+ return String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+}
+const stages=['New','Quoted','Won','Lost']
+const storageKey='sar.enquiries.v1'
+let leads=JSON.parse(localStorage.getItem(storageKey)||'[]'),scope='All'
+function today(){
+ const d=new Date()
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+function due(x){
+ return stages.indexOf(x.stage)>1?'Closed':x.date<today()?'Overdue':x.date===today()?'Today':'Upcoming'
+}
+function save(next){
+ try{localStorage.setItem(storageKey,JSON.stringify(next))}
+ catch{alert('Storage unavailable. Changes were not saved.');render();return false}
+ leads=next;render();return true
+}
+function crm(){
+ const rows=leads.filter(x=>scope==='All'||due(x)===scope).sort((a,b)=>a.date.localeCompare(b.date))
+ return `<section><h2>Follow-ups · ${today()}</h2><div class="actions">${['All','Overdue','Today','Upcoming','Closed'].map(t=>`<button class="${scope===t?'active':''}" onclick="scope='${t}';render()">${t} · ${leads.filter(x=>t==='All'||due(x)===t).length}</button>`).join('')}</div>
+ ${rows.length?table(['Customer','Contact','Mode','Route','Expected volume','Follow-up','Stage',''],rows.map(x=>{
+ const i=leads.indexOf(x)
+ return [escapeHTML(x.customer),escapeHTML(x.contact),escapeHTML(x.mode),escapeHTML(x.origin+' → '+x.destination),escapeHTML(x.volume),
+ `<span class="pill ${due(x)==='Overdue'?'warn':''}">${due(x)}</span> ${escapeHTML(x.date)}`,
+ `<select aria-label="Stage" onchange="save(leads.map((x,i)=>i===${i}?{...x,stage:this.value}:x))">${options(stages,x.stage)}</select>`,
+ `<button onclick="edit(${i})">Edit</button>`]
+ })):'<p>No enquiries here. Add an enquiry or choose another follow-up group.</p>'}</section>`
+}
+function edit(i=-1){
+ const x=leads[i]||{stage:'New',date:today()}
+ const dialog=$('dialog')
+ dialog.innerHTML=`<div class="row"><h2>${i<0?'New':'Edit'} enquiry</h2><button onclick="this.closest('dialog').close()">Cancel</button></div><form>
+ ${Object.entries({customer:'Customer',contact:'Contact',origin:'Origin',destination:'Destination',volume:'Expected volume (include unit)',date:'Follow-up date'}).map(([k,l])=>`<label>${l}<input required maxlength="120" type="${k==='date'?'date':'text'}" name="${k}" value="${escapeHTML(x[k]||'')}"></label>`).join('')}
+ <label>Mode<select name="mode">${options(['Air','Sea'],x.mode)}</select></label><label>Stage<select name="stage">${options(stages,x.stage)}</select></label><button class="primary">Save enquiry</button></form>`
+ $('form').onsubmit=e=>{
+ e.preventDefault()
+ const item=Object.fromEntries(new FormData(e.target))
+ for(const k in item)if(!(item[k]=item[k].trim()))return alert('Please complete all fields.')
+ const next=leads.slice()
+ next[i<0?next.length:i]=item
+ scope='All'
+ if(save(next))dialog.close()
+ }
+ dialog.showModal()
+}
+go(0)
